@@ -26,6 +26,50 @@
 		</footer>
 	</div>
 </div>
+{% if (ssr): %}
+<style>dialog{background:#1e1e1e;color:#ccc;border:1px solid #3c3c3c;border-radius:.5rem;margin:auto;padding:1rem}dialog::backdrop{background:rgba(0,0,0,.7)}</style>
+<dialog id="uci-dlg" style="width:min(680px,92vw);">
+<h4 style="margin-top:0">{{ _('Unsaved Changes') }}</h4>
+<pre style="max-height:50vh;overflow:auto;padding:.75rem;border-radius:.25rem;font-size:12px;"></pre>
+<div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:.75rem;">
+<button type="button" class="cbi-button cbi-button-apply" data-a="ap">{{ _('Save & Apply') }}</button>
+<button type="button" class="cbi-button cbi-button-reset" data-a="rv">{{ _('Revert') }}</button>
+<button type="button" class="cbi-button cbi-button-neutral" data-a="cl">{{ _('Close') }}</button>
+</div></dialog>
+<script>(()=>{
+const C={{ replace(sprintf('%J', ssr_cfg ?? {}), '</', '<\\/') }};
+const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
+$('#mainmenu')?.addEventListener('click',e=>{
+	const a=e.target.closest('.nav>li>a.menu'),ul=a?.nextElementSibling;if(!ul)return;
+	e.preventDefault();const was=ul.classList.contains('active');
+	$$('#mainmenu .nav>li>ul.active').forEach(x=>{x.classList.remove('active');x.previousElementSibling?.classList.remove('active');});
+	if(!was){ul.classList.add('active');a.classList.add('active');a.blur();}
+});
+$$('a.showSide,.darkMask').forEach(el=>el.addEventListener('click',()=>['a.showSide','#mainmenu','.darkMask','.main-right'].forEach(q=>$(q)?.classList.toggle('active'))));
+const polls=[];let on=true,tm=null,tk=1;const pi=$('#indicators [data-indicator="poll-status"]');
+const step=()=>{if(!on||document.hidden)return;for(const p of polls){if(tk%p.i||p.b)continue;p.b=1;Promise.resolve(p.f()).catch(()=>{}).finally(()=>{p.b=0;});}tk++;};
+const poll=(f,s)=>{const e={f,i:Math.max(1,s|0||C.pi),b:0};polls.push(e);if(!tm)tm=setInterval(step,1000);return()=>{const k=polls.indexOf(e);if(k>=0)polls.splice(k,1);if(!polls.length&&tm){clearInterval(tm);tm=null;}};};
+pi?.addEventListener('click',()=>{on=!on;pi.dataset.style=on?'active':'inactive';pi.textContent=on?C.rf:C.pa;if(on){tk=0;step();}});
+let chg=C.ch;const ci=$('#indicators [data-indicator="uci-changes"]'),dlg=$('#uci-dlg');
+const setChg=c=>{chg=c&&typeof c==='object'?c:null;let n=0;for(const k in chg||{})if(Array.isArray(chg[k]))n+=chg[k].length;if(ci){ci.textContent=`${C.uc}: ${n}`;ci.style.display=n?'':'none';}return n;};
+const openChg=()=>{
+	if(!chg)return;
+	let txt='';for(const k in chg)if(chg[k]?.length)txt+=`# /etc/config/${k}\n`+chg[k].map(x=>'uci '+x[0]+' '+k+'.'+x.slice(1).join('.')).join('\n')+'\n\n';
+	dlg.querySelector('pre').textContent=txt.trim();dlg.showModal();
+};
+dlg?.addEventListener('click',e=>{
+	const b=e.target.closest('[data-a]'),a=b?.dataset.a;if(!a)return;
+	if(a==='cl')return dlg.close();
+	b.disabled=true;
+	fetch(a==='ap'?C.au:C.ru,{method:'POST',credentials:'same-origin',body:new URLSearchParams({token:C.tok})})
+		.then(r=>{if(r.ok||r.status===403)location.reload();else b.disabled=false;}).catch(()=>{b.disabled=false;});
+});
+ci?.addEventListener('click',openChg);
+window.SSR={poll,setChanges:setChg,openChanges:openChg};
+})();</script>
+{% if (script): %}<script>{{ script }}</script>{% endif -%}
+{% else %}
 <script type="text/javascript">L.require('menu-argon')</script>
+{% endif -%}
 </body>
 </html>

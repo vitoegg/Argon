@@ -23,6 +23,9 @@ Upstream v3.0.0 rewrote the styles around configurable color tokens and is not m
 - `cascade.css` is compressed and versioned by a content hash at build time (`?v=<md5>`) instead of the package version.
 - Admin pages no longer load `luci.js` a second time. The translations URL includes `pkgs_update_time`.
 - The login page queries the board info once and passes the hostname on to its header.
+- Hostname is read directly from `/proc/sys/kernel/hostname` instead of calling `ubus system.board` on every page load.
+- Sidebar (`#mainmenu`) and tab navigation (`#tabmenu`) are rendered server-side via `luci.argon` with a path-independent tmpfs cache so first paint includes the full navigation and CSR views skip `admin/menu`.
+- Provides a lightweight `themes/argon/ssr.ut` shell and `window.SSR` micro-runtime (sidebar toggle, polling control, and native `<dialog>` UCI changes viewer) so SSR pages skip LuCI's client JS framework.
 - Fonts are subset: Google Sans keeps Latin-1, punctuation, arrows, math and shapes (56.7 KB to 34.3 KB); TypoGraphica keeps Latin-1 (14.6 KB to 11.2 KB). The icon font uses `font-display: block` to avoid flashing placeholder boxes.
 
 ## Login Form
@@ -42,3 +45,4 @@ Upstream v3.0.0 rewrote the styles around configurable color tokens and is not m
 - Flash firmware dialog: readable dark colors, multi-line option labels (upstream v2.4.8), and checksums wrap on narrow screens.
 - DynamicList fields, such as firewall rule addresses: LuCI 25.12 throws a `TypeError` and leaves the typed value in the input after a custom entry. `Dropdown.setFocus` is now guarded against detached options (`v3.0.0`).
 - Head meta adds `mobile-web-app-capable`.
+- Head meta resolves translated page titles from `dispatched.title` when `node` is unset in ucode LuCI views.

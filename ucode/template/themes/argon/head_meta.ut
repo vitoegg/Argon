@@ -1,6 +1,7 @@
+{% const _title = (node ?? dispatched)?.title; -%}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ hostname }}{{ node?.title ? ` - ${striptags(node.title)}` : '' }} - LuCI</title>
+<title>{{ hostname }}{{ _title ? ` - ${striptags(_(_title))}` : '' }} - LuCI</title>
 
 <!-- SEO and Description -->
 <meta name="robots" content="noindex, nofollow">

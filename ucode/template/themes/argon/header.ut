@@ -18,9 +18,11 @@
 
 {%
 	import { getuid, getspnam } from 'luci.core';
+	import { get_hostname, render_nav } from 'luci.argon';
 
-	const boardinfo = ubus.call("system", "board");
-	const hostname = striptags(boardinfo?.hostname ?? '?');
+	const hostname = get_hostname();
+	const nav = ctx.authsession ? render_nav(dispatcher, ctx, _) : { mainmenu: '', tabmenu: '' };
+	const data_page = join('-', length(ctx.request_path) ? ctx.request_path : (ctx.path ?? []));
 
 	//send as HTML5
 	http.prepare_content('text/html; charset=UTF-8');
@@ -30,7 +32,7 @@
 <html lang="{{ dispatcher.lang }}">
 
 <head>
-	{% include("themes/" + theme + "/head_meta", { hostname: hostname, node: node, media: media }) %}
+	{% include("themes/" + theme + "/head_meta", { hostname: hostname, node: node ?? dispatched, media: media }) %}
 
 	<link rel="stylesheet" href="{{ media }}/css/cascade.css">
 	<!-- Stylesheets -->
@@ -42,13 +44,15 @@
 		{{ css }}
 	</style>
 	{% endif -%}
+	{% if (!ssr): %}
 	<script src="{{ dispatcher.build_url('admin/translations', dispatcher.lang) }}?v={{ version.luciversion }}-{{ pkgs_update_time }}"></script>
 	<script src="{{ resource }}/cbi.js?v={{ version.luciversion }}"></script>
+	{% endif -%}
 </head>
 
 <body
-	class="lang_{{ dispatcher.lang }} {{ node?.title ? ` - ${striptags(node.title)}` : '' }} {% if (ctx.authsession): %}logged-in{% endif %}"
-	data-page="{{ entityencode(join('-', ctx.request_path), true) }}">
+	class="lang_{{ dispatcher.lang }}{{ ctx.authsession ? ' logged-in' : '' }}"
+	data-page="{{ entityencode(data_page, true) }}">
 
 	<div class="main">
 		<div class="main-left" id="mainmenu">
@@ -66,6 +70,7 @@
 					</div>
 				</div>
 			</div>
+			{{ nav.mainmenu }}
 		</div>
 		<div class="main-right">
 			<header class="bg-primary">
@@ -75,7 +80,7 @@
 							<a class="showSide"></a>
 							<a class="brand" href="#">{{ hostname }}</a>
 						</div>
-						<div class="status" id="indicators"></div>
+						<div class="status" id="indicators">{{ indicators_html ?? '' }}</div>
 					</div>
 				</div>
 			</header>
@@ -99,4 +104,8 @@
 					</div>
 				</noscript>
 
+					{% if (length(nav.tabmenu)): %}
+					<div id="tabmenu">{{ nav.tabmenu }}</div>
+					{% else %}
 					<div id="tabmenu" style="display:none"></div>
+					{% endif %}

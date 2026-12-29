@@ -1,0 +1,23 @@
+{%
+	import { entityencode } from 'html';
+	import { get_changes } from 'luci.argon';
+
+	const esc = s => entityencode(`${s ?? ''}`, true);
+	const chg = get_changes(ubus, ctx.authsession);
+	const indicators_html =
+		`<span data-indicator="uci-changes" data-clickable="true" data-style="active"${chg.count ? '' : ' style="display:none"'}>${esc(_('Unsaved Changes'))}: ${chg.count}</span>` +
+		(poll ? `<span data-indicator="poll-status" data-clickable="true" data-style="active">${esc(_('Refreshing'))}</span>` : '');
+
+	const ssr_cfg = {
+		tok: ctx.authtoken, pi: +config?.main?.pollinterval || 5, ch: chg.changes,
+		au: dispatcher.build_url('admin/uci/apply_unchecked'),
+		ru: dispatcher.build_url('admin/uci/revert'),
+		rf: _('Refreshing'), pa: _('Paused'), uc: _('Unsaved Changes')
+	};
+
+	http.header('Cache-Control', 'no-cache');
+	include('themes/argon/header', { ssr: true, indicators_html });
+-%}
+{% if (heading): %}<h2 name="content">{{ esc(heading) }}</h2>{% endif -%}
+<div id="view">{{ body ?? '' }}</div>
+{% include('themes/argon/footer', { ssr: true, ssr_cfg, script }); -%}

@@ -22,8 +22,8 @@
 -#}
 
 {%
-	const boardinfo = ubus.call("system", "board");
-	const hostname = striptags(boardinfo?.hostname ?? '?');
+	import { get_hostname } from 'luci.argon';
+	const hostname = get_hostname();
 -%}
 {% include("themes/" + theme + "/out_header_login", { hostname: hostname }) %}
 <!-- Login Page Start -->

@@ -207,7 +207,23 @@ return baseclass.extend({
 	 */
 	__init__: function () {
 		this.patchDynamicListFocus();
+		if (document.querySelector('#mainmenu > ul.nav')) {
+			this.bindEvents(true);
+			return;
+		}
 		ui.menu.load().then(L.bind(this.render, this));
+	},
+
+	bindEvents: function (withMenu) {
+		if (withMenu) {
+			document.querySelectorAll('#mainmenu .nav > li > a.menu').forEach(L.bind(function (a) {
+				a.addEventListener('click', ui.createHandlerFn(this, 'handleMenuExpand'));
+			}, this));
+		}
+
+		document.querySelectorAll('a.showSide, .darkMask').forEach(L.bind(function (el) {
+			el.addEventListener('click', ui.createHandlerFn(this, 'handleSidebarToggle'));
+		}, this));
 	},
 
 	/**
@@ -248,15 +264,7 @@ return baseclass.extend({
 		}
 
 		// Attach event listeners for sidebar toggle functionality
-		var sidebarToggle = document.querySelector('a.showSide');
-		var darkMask = document.querySelector('.darkMask');
-		
-		if (sidebarToggle) {
-			sidebarToggle.addEventListener('click', ui.createHandlerFn(this, 'handleSidebarToggle'));
-		}
-		if (darkMask) {
-			darkMask.addEventListener('click', ui.createHandlerFn(this, 'handleSidebarToggle'));
-		}
+		this.bindEvents(false);
 	},
 
 	/**
