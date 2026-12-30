@@ -111,7 +111,8 @@
     .cbi-value-field .cbi-dropdown,
     .cbi-value-field .cbi-input-select,
     .cbi-value input[type="text"],
-    .cbi-value input[type="password"] {
+    .cbi-value input[type="password"],
+    .cbi-value input[type="number"] {
         min-width: 16rem;
     }
 
@@ -203,7 +204,8 @@
 
     .cbi-value-field .cbi-dropdown,
     .cbi-value-field .cbi-input-select,
-    .cbi-value input[type="text"] {
+    .cbi-value input[type="text"],
+    .cbi-value input[type="number"] {
         width: 16rem;
         min-width: 16rem;
     }
@@ -223,7 +225,9 @@
     }
 
     // Table responsive behavior
-    .table {
+    .table,
+    .table>tbody,
+    .table>.tbody {
         display: block;
     }
 
@@ -265,6 +269,10 @@
         flex: 2 2 10%;
         text-overflow: ellipsis;
         word-wrap: break-word;
+    }
+
+    .td[width="33%"] {
+        flex: 0 0 33%;
     }
 
     .td select,
@@ -435,7 +443,7 @@
 
     // Brand visibility
     header>.fill>.container>.flex1>.brand {
-        display: inline-block;
+        display: block;
     }
 
     // Navigation font size
@@ -459,9 +467,122 @@
         margin: 0 1rem 1rem 1rem;
     }
 
-    // Form adjustments
-    .cbi-value-title {
-        text-align: left;
+    // Compact header on narrow phones so brand and indicators fit without truncation
+    header>.fill>.container {
+        padding: 0 1rem;
+
+        >.flex1>.brand {
+            font-size: 1.25rem;
+        }
+    }
+
+    header .fill .status span {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.75rem;
+    }
+
+    // Tighter table cell padding on phones so multi-column rows and progress bars fit
+    body:not([data-page="admin-dashboard"]) {
+        tr>td,
+        tr>th,
+        .tr>.td,
+        .tr>.th {
+            padding: 0.85em 0.75rem;
+        }
+    }
+
+    // Form rows stay side-by-side on phones instead of forcing a 12rem float + 16rem input wrap
+    .cbi-value {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.5rem;
+        padding-inline: 0.75rem;
+        line-height: 1.5;
+
+        >.cbi-value-title {
+            float: none;
+            flex: 0 0 33%;
+            width: auto;
+            padding: 0.55rem 0 0;
+            text-align: left;
+        }
+
+        >.cbi-value-field {
+            flex: 1;
+            min-width: 0;
+
+            .cbi-dropdown,
+            .cbi-input-select,
+            input[type="text"],
+            input[type="password"],
+            input[type="number"],
+            textarea,
+            >div {
+                width: 100%;
+                min-width: 0;
+                max-width: 100%;
+            }
+
+            input[name^="pw"],
+            input[data-update="change"]:nth-child(2) {
+                width: 100% !important;
+                min-width: 0;
+            }
+
+            div:has(> input:first-child + .cbi-button) {
+                display: flex;
+                flex-wrap: nowrap;
+                gap: 0.25rem;
+
+                >input {
+                    flex: 1;
+                    width: auto;
+                    min-width: 0;
+                }
+
+                >.cbi-button {
+                    flex-shrink: 0;
+                }
+            }
+
+            .cbi-dynlist {
+                >.item,
+                >.add-item {
+                    width: 100%;
+                    min-width: 0;
+                    max-width: 100%;
+                }
+
+                >.add-item {
+                    gap: 0;
+                }
+
+                >.item>span {
+                    flex: 1;
+                    width: auto;
+                    min-width: 0;
+                }
+            }
+
+            .ifacebadge {
+                max-width: 100%;
+                padding: 0.4rem 0.5rem;
+
+                >img {
+                    margin: 0 0.4rem 0 0;
+                    flex-shrink: 0;
+                }
+
+                >span {
+                    min-width: 0;
+                    overflow-wrap: anywhere;
+                }
+
+                .nowrap {
+                    white-space: normal;
+                }
+            }
+        }
     }
 
     .cbi-dynlist p {
@@ -497,10 +618,6 @@
         display: block !important;
         padding-left: 0 !important;
         padding-right: 0 !important;
-    }
-
-    [data-page="admin-system-admin-password"] .cbi-value-field {
-        display: table-cell !important;
     }
 
     // Modal adjustments

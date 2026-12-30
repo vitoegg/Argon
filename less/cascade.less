@@ -978,6 +978,14 @@ td>table>tbody>tr>td,
   flex-direction: column;
   gap: 0.875rem;
 
+  >.cbi-value:first-child {
+    padding-top: 1rem;
+  }
+
+  >.cbi-value:last-child {
+    padding-bottom: 1rem;
+  }
+
   >[id^="cbi-config-"] {
     display: flex;
     flex-direction: column;
@@ -1101,6 +1109,7 @@ td>table>tbody>tr>td,
 .cbi-value-field .cbi-input-select,
 .cbi-value input[type="text"],
 .cbi-value input[type="password"],
+.cbi-value input[type="number"],
 .cbi-value textarea {
   min-width: 18rem;
 }

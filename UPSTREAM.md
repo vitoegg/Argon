@@ -46,3 +46,6 @@ Upstream v3.0.0 rewrote the styles around configurable color tokens and is not m
 - DynamicList fields, such as firewall rule addresses: LuCI 25.12 throws a `TypeError` and leaves the typed value in the input after a custom entry. `Dropdown.setFocus` is now guarded against detached options (`v3.0.0`).
 - Head meta adds `mobile-web-app-capable`.
 - Head meta resolves translated page titles from `dispatched.title` when `node` is unset in ucode LuCI views.
+- Responsive tables (`<= 1152px`): expand `.table > tbody` and `.table > .tbody` to `display: block` so HTML-parsed SSR tables do not collapse via anonymous shrink-to-fit boxes, and preserve `33%` key-value label width with tighter phone cell padding.
+- Mobile header (`<= 768px`): keep the menu toggle, brand title and status indicators on a single row with ellipsis truncation so the hostname never wraps over page headings.
+- Form inputs: size `.cbi-value input[type="number"]` identically to text inputs, pad direct `.cbi-section-node > .cbi-value` endpoints, and render `.cbi-value` rows as a 33%/67% flex pair on phones (`<= 600px`) instead of wrapping fixed-width controls below floated labels.
