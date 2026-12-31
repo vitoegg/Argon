@@ -1,0 +1,8 @@
+{%
+	if (theme != 'argon') {
+		include('admin_status/index');
+		return;
+	}
+	const out = require('luci.argon.overview').render({ http, ubus, uci, ctx, config, dispatcher, media, resource, theme, include, dispatched, _, N_ });
+	if (out != null) print(out);
+-%}

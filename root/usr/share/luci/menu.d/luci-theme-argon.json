@@ -1,0 +1,13 @@
+{
+	"admin/status/overview": {
+		"title": "Overview",
+		"order": 1,
+		"action": {
+			"type": "template",
+			"path": "themes/argon/overview"
+		},
+		"depends": {
+			"acl": [ "luci-mod-status-index" ]
+		}
+	}
+}
