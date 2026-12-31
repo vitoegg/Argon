@@ -1,75 +1,67 @@
-{#
-	Argon is a clean HTML5 theme for LuCI. It is based on luci-theme-material Argon Template
-
-	luci-theme-argon
-	Copyright 2020 Jerrykuku <jerrykuku@qq.com>
-
-	Have a bug? Please create an issue here on GitHub!
-	https://github.com/jerrykuku/luci-theme-argon/issues
-
-	luci-theme-material:
-	Copyright 2015 Lutty Yang <lutty@wcan.in>
-
-	Agron Theme
-	https://demos.creative-tim.com/argon-dashboard/index.html
-
-	Licensed to the public under the Apache License 2.0
--#}
-
-		</div>
-		<footer class="mobile-hide" style="text-wrap: auto">
-			<div class="footer-content" style="display: flex; flex-wrap: wrap; gap: 0.5em; justify-content: end;">
-				<a href="https://github.com/jerrykuku/luci-theme-argon" target="_blank">ArgonTheme {# vPKG_VERSION #}</a>
-
-				<ul class="breadcrumb pull-right" id="modemenu" style="display:none"></ul>
+				</div>
+				<footer class="mobile-hide">
+					<a href="https://github.com/jerrykuku/luci-theme-argon" target="_blank" rel="noopener">ArgonTheme</a>
+				</footer>
 			</div>
-		</footer>
+		</div>
 	</div>
-</div>
 {% if (ssr): %}
-<style>dialog{background:#1e1e1e;color:#ccc;border:1px solid #3c3c3c;border-radius:.5rem;margin:auto;padding:1rem}dialog::backdrop{background:rgba(0,0,0,.7)}</style>
-<dialog id="uci-dlg" style="width:min(680px,92vw);">
-<h4 style="margin-top:0">{{ _('Unsaved Changes') }}</h4>
-<pre style="max-height:50vh;overflow:auto;padding:.75rem;border-radius:.25rem;font-size:12px;"></pre>
-<div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:.75rem;">
-<button type="button" class="cbi-button cbi-button-apply" data-a="ap">{{ _('Save & Apply') }}</button>
-<button type="button" class="cbi-button cbi-button-reset" data-a="rv">{{ _('Revert') }}</button>
-<button type="button" class="cbi-button cbi-button-neutral" data-a="cl">{{ _('Close') }}</button>
-</div></dialog>
+<dialog id="uci-dlg" style="width:min(680px,92vw)">
+	<h4 style="margin-top:0">{{ _('Unsaved Changes') }}</h4>
+	<pre style="max-height:50vh;overflow:auto;padding:.75rem;border-radius:.25rem;font-size:12px"></pre>
+	<div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:.75rem">
+		<button type="button" class="cbi-button cbi-button-apply" data-a="ap">{{ _('Save & Apply') }}</button>
+		<button type="button" class="cbi-button cbi-button-reset" data-a="rv">{{ _('Revert') }}</button>
+		<button type="button" class="cbi-button cbi-button-neutral" data-a="cl">{{ _('Close') }}</button>
+	</div>
+</dialog>
+{% endif -%}
 <script>(()=>{
-const C={{ replace(sprintf('%J', ssr_cfg ?? {}), '</', '<\\/') }};
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
 $('#mainmenu')?.addEventListener('click',e=>{
 	const a=e.target.closest('.nav>li>a.menu'),ul=a?.nextElementSibling;if(!ul)return;
-	e.preventDefault();const was=ul.classList.contains('active');
+	e.preventDefault();const w=ul.classList.contains('active');
 	$$('#mainmenu .nav>li>ul.active').forEach(x=>{x.classList.remove('active');x.previousElementSibling?.classList.remove('active');});
-	if(!was){ul.classList.add('active');a.classList.add('active');a.blur();}
+	if(!w){ul.classList.add('active');a.classList.add('active');a.blur();}
 });
 $$('a.showSide,.darkMask').forEach(el=>el.addEventListener('click',()=>['a.showSide','#mainmenu','.darkMask','.main-right'].forEach(q=>$(q)?.classList.toggle('active'))));
-const polls=[];let on=true,tm=null,tk=1;const pi=$('#indicators [data-indicator="poll-status"]');
-const step=()=>{if(!on||document.hidden)return;for(const p of polls){if(tk%p.i||p.b)continue;p.b=1;Promise.resolve(p.f()).catch(()=>{}).finally(()=>{p.b=0;});}tk++;};
-const poll=(f,s)=>{const e={f,i:Math.max(1,s|0||C.pi),b:0};polls.push(e);if(!tm)tm=setInterval(step,1000);return()=>{const k=polls.indexOf(e);if(k>=0)polls.splice(k,1);if(!polls.length&&tm){clearInterval(tm);tm=null;}};};
-pi?.addEventListener('click',()=>{on=!on;pi.dataset.style=on?'active':'inactive';pi.textContent=on?C.rf:C.pa;if(on){tk=0;step();}});
+{% if (ssr): %}
+const C={{ replace(sprintf('%J', ssr_cfg ?? {}), '</', '<\\/') }},polls=[],gcd=(a,b)=>b?gcd(b,a%b):a;
+let on=true,tm=null,iv=0,tk=0;const pi=$('#indicators [data-indicator="poll-status"]');
+const run=now=>{
+	if(!on||document.hidden)return;
+	if(!now)tk++;
+	for(const p of polls){if((!now&&(tk*iv)%p.i)||p.b)continue;p.b=1;Promise.resolve(p.f()).catch(()=>{}).finally(()=>{p.b=0;});}
+};
+const syncTm=()=>{
+	if(tm){clearInterval(tm);tm=null;}
+	if(!on||document.hidden||!polls.length)return;
+	iv=polls.reduce((g,p)=>gcd(g,p.i),polls[0].i);tk=0;tm=setInterval(()=>run(0),iv);
+};
+const poll=(f,s)=>{
+	const e={f,i:Math.max(1,s|0||C.pi)*1000,b:0};polls.push(e);syncTm();
+	return()=>{const k=polls.indexOf(e);if(k>=0){polls.splice(k,1);syncTm();}};
+};
+document.addEventListener('visibilitychange',()=>{syncTm();if(!document.hidden&&on)run(1);});
+pi?.addEventListener('click',()=>{on=!on;pi.dataset.style=on?'active':'inactive';pi.textContent=on?C.rf:C.pa;syncTm();if(on)run(1);});
 let chg=C.ch;const ci=$('#indicators [data-indicator="uci-changes"]'),dlg=$('#uci-dlg');
 const setChg=c=>{chg=c&&typeof c==='object'?c:null;let n=0;for(const k in chg||{})if(Array.isArray(chg[k]))n+=chg[k].length;if(ci){ci.textContent=`${C.uc}: ${n}`;ci.style.display=n?'':'none';}return n;};
 const openChg=()=>{
 	if(!chg)return;
-	let txt='';for(const k in chg)if(chg[k]?.length)txt+=`# /etc/config/${k}\n`+chg[k].map(x=>'uci '+x[0]+' '+k+'.'+x.slice(1).join('.')).join('\n')+'\n\n';
-	dlg.querySelector('pre').textContent=txt.trim();dlg.showModal();
+	let t='';for(const k in chg)if(chg[k]?.length)t+=`# /etc/config/${k}\n`+chg[k].map(x=>'uci '+x[0]+' '+k+'.'+x.slice(1).join('.')).join('\n')+'\n\n';
+	dlg.querySelector('pre').textContent=t.trim();dlg.showModal();
 };
 dlg?.addEventListener('click',e=>{
 	const b=e.target.closest('[data-a]'),a=b?.dataset.a;if(!a)return;
 	if(a==='cl')return dlg.close();
-	b.disabled=true;
+	b.classList.add('spinning');b.disabled=true;
 	fetch(a==='ap'?C.au:C.ru,{method:'POST',credentials:'same-origin',body:new URLSearchParams({token:C.tok})})
-		.then(r=>{if(r.ok||r.status===403)location.reload();else b.disabled=false;}).catch(()=>{b.disabled=false;});
+		.then(r=>{if(r.ok||r.status===403)location.reload();else{b.classList.remove('spinning');b.disabled=false;}}).catch(()=>{b.classList.remove('spinning');b.disabled=false;});
 });
 ci?.addEventListener('click',openChg);
 window.SSR={poll,setChanges:setChg,openChanges:openChg};
-})();</script>
-{% if (script): %}<script>{{ script }}</script>{% endif -%}
-{% else %}
-<script type="text/javascript">L.require('menu-argon')</script>
 {% endif -%}
+})();</script>
+{% if (ssr && script): %}<script>{{ script }}</script>{% endif -%}
 </body>
 </html>

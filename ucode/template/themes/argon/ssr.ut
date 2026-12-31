@@ -1,9 +1,6 @@
 {%
-	import { entityencode } from 'html';
-	import { get_changes } from 'luci.argon';
-
-	const esc = s => entityencode(`${s ?? ''}`, true);
-	const chg = get_changes(ubus, ctx.authsession);
+	const argon = require('luci.argon'), esc = argon.esc;
+	const chg = argon.get_changes(ubus, ctx.authsession);
 	const indicators_html =
 		`<span data-indicator="uci-changes" data-clickable="true" data-style="active"${chg.count ? '' : ' style="display:none"'}>${esc(_('Unsaved Changes'))}: ${chg.count}</span>` +
 		(poll ? `<span data-indicator="poll-status" data-clickable="true" data-style="active">${esc(_('Refreshing'))}</span>` : '');

@@ -1,14 +1,46 @@
 'use strict';
 
-import { glob, mkdir, readfile, readlink, rename, stat, unlink, writefile } from 'fs';
+import { glob, lsdir, mkdir, readfile, readlink, rename, stat, unlink, writefile } from 'fs';
 import { entityencode, striptags } from 'html';
-import { getuid, hash } from 'luci.core';
+import { getspnam, getuid, hash } from 'luci.core';
 
 const CACHE_DIR = '/var/run/luci-ssr';
+const UID = getuid();
 const esc = s => entityencode(`${s ?? ''}`, true);
 
-export function get_hostname() {
-	return striptags(trim(readfile('/proc/sys/kernel/hostname') ?? '') || '?');
+let host_raw = null, host_val = '?', shadow_mt = -1, nopass_val = false, nav_mem = {}, acl_sid = null, acl_hash = '';
+
+function cache_get(name) {
+	return stat(CACHE_DIR)?.uid == UID ? (readfile(`${CACHE_DIR}/${name}`) || null) : null;
+}
+
+function cache_put(name, data, prefix, keep_sub) {
+	mkdir(CACHE_DIR, 0700);
+	const dst = `${CACHE_DIR}/${name}`, tmp = `${CACHE_DIR}/.${name}.${readlink('/proc/self') ?? 0}`;
+	if (writefile(tmp, data) != null && rename(tmp, dst) == true) {
+		if (prefix)
+			for (let old in glob(`${CACHE_DIR}/${prefix}*`))
+				if (old != dst && (!keep_sub || index(old, keep_sub) < 0)) unlink(old);
+	} else unlink(tmp);
+}
+
+function get_hostname() {
+	const raw = trim(readfile('/proc/sys/kernel/hostname') ?? '');
+	if (raw !== host_raw) {
+		host_raw = raw;
+		host_val = striptags(raw || '?');
+	}
+	return host_val;
+}
+
+function root_nopass() {
+	if (UID != 0) return false;
+	const mt = stat('/etc/shadow')?.mtime ?? 0;
+	if (mt !== shadow_mt) {
+		shadow_mt = mt;
+		nopass_val = getspnam('root')?.pwdp === '';
+	}
+	return nopass_val;
 }
 
 function has_leaf(node, d) {
@@ -30,9 +62,7 @@ function sorted_kids(node, leaf_check) {
 
 function mark_active(html, dpath, mode, url_fn) {
 	if (length(dpath) < 2) return html;
-	const u1 = esc(url_fn(`${mode}/${dpath[1]}`));
-	const m1 = `<li class="slide"><a href="${u1}" class="menu"`;
-	const p1 = index(html, m1);
+	const u1 = esc(url_fn(`${mode}/${dpath[1]}`)), m1 = `<li class="slide"><a href="${u1}" class="menu"`, p1 = index(html, m1);
 	if (p1 >= 0) {
 		html = substr(html, 0, p1) + `<li class="slide active"><a href="${u1}" class="menu active"` +
 			replace(substr(html, p1 + length(m1)), '<ul class="slide-menu">', '<ul class="slide-menu active">', 1);
@@ -49,17 +79,27 @@ function mark_active(html, dpath, mode, url_fn) {
 	return html;
 }
 
-export function render_nav(dp, ctx, _) {
-	const dpath = ctx.path ?? [], mode = dpath[0] || 'admin', url_fn = dp.build_url;
+function render_nav(dp, ctx, _) {
+	const dpath = ctx.path ?? [], mode = dpath[0] || 'admin', url_fn = dp.build_url, sid = ctx.authsession || '';
 	const mt = `${stat('/usr/share/luci/menu.d')?.mtime ?? 0}_${stat('/etc/config')?.mtime ?? 0}`;
 	const safe = s => replace(`${s ?? ''}`, /[^A-Za-z0-9_-]/g, '');
-	const key = `nav-${mt}-${safe(dp.lang || 'en')}-${safe(ctx.authuser || 'anon')}-${safe(mode)}-${sprintf('%08x', hash(sprintf('%J', ctx.authacl?.['access-group'] || {})))}.html`;
-	const cached = stat(CACHE_DIR)?.uid == getuid() ? readfile(`${CACHE_DIR}/${key}`) : null;
+	if (!sid || sid !== acl_sid) {
+		acl_hash = sprintf('%08x', hash(sprintf('%J', ctx.authacl?.['access-group'] || {})));
+		if (sid) acl_sid = sid;
+	}
+	const key = `nav-${mt}-${safe(dp.lang || 'en')}-${safe(ctx.authuser || 'anon')}-${safe(mode)}-${acl_hash}.html`;
 
-	let tree = null, tabs_idx = '', base_html = '';
-	if (cached) {
-		const nl = index(cached, '\n');
-		if (nl >= 0) { tabs_idx = substr(cached, 0, nl); base_html = substr(cached, nl + 1); }
+	let hit = nav_mem[key], tree = null, tabs_idx = hit?.[0] ?? '', base_html = hit?.[1] ?? '';
+	if (!length(base_html)) {
+		const cached = cache_get(key);
+		if (cached) {
+			const nl = index(cached, '\n');
+			if (nl >= 0) {
+				tabs_idx = substr(cached, 0, nl);
+				base_html = substr(cached, nl + 1);
+				nav_mem = { [key]: [tabs_idx, base_html] };
+			}
+		}
 	}
 	if (!length(base_html)) {
 		tree = dp.menu_json(ctx.authacl ?? {});
@@ -81,12 +121,8 @@ export function render_nav(dp, ctx, _) {
 		base_html = walk_main(root, mode, 1);
 		tabs_idx = length(tpaths) ? `,${join(',', tpaths)},` : '';
 		if (length(base_html)) {
-			mkdir(CACHE_DIR, 0700);
-			const dst = `${CACHE_DIR}/${key}`, tmp = `${CACHE_DIR}/.${key}.${readlink('/proc/self') ?? 0}`;
-			if (writefile(tmp, `${tabs_idx}\n${base_html}`) != null && rename(tmp, dst) == true) {
-				for (let old in glob(`${CACHE_DIR}/nav-*`))
-					if (old != dst && index(old, `nav-${mt}-`) < 0) unlink(old);
-			} else unlink(tmp);
+			nav_mem = { [key]: [tabs_idx, base_html] };
+			cache_put(key, `${tabs_idx}\n${base_html}`, 'nav-', `nav-${mt}-`);
 		}
 	}
 
@@ -115,11 +151,14 @@ export function render_nav(dp, ctx, _) {
 	return { mainmenu: mark_active(base_html, dpath, mode, url_fn), tabmenu };
 }
 
-export function get_changes(ubus, sid) {
+function get_changes(ubus, sid) {
 	if (!sid) return { count: 0, changes: null };
 	let dirty = false;
-	for (let f in [ ...glob('/var/run/rpcd/uci-*/*'), ...glob('/tmp/.uci*/*') ])
-		if ((stat(f)?.size ?? 0) > 0) { dirty = true; break; }
+	for (let dir in [`/var/run/rpcd/uci-${sid}`, '/tmp/.uci']) {
+		for (let f in (lsdir(dir) || []))
+			if ((stat(`${dir}/${f}`)?.size ?? 0) > 0) { dirty = true; break; }
+		if (dirty) break;
+	}
 	if (!dirty) return { count: 0, changes: null };
 	const changes = ubus?.call('uci', 'changes', { ubus_rpc_session: sid })?.changes ?? {};
 	let count = 0;
@@ -127,3 +166,10 @@ export function get_changes(ubus, sid) {
 		if (type(v) == 'array') count += length(v);
 	return { count, changes: count ? changes : null };
 }
+
+function prewarm() {
+	get_hostname();
+	root_nopass();
+}
+
+return { esc, cache_get, cache_put, get_hostname, root_nopass, render_nav, get_changes, prewarm };

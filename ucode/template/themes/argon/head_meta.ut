@@ -1,25 +1,10 @@
-{% const _title = (node ?? dispatched)?.title; -%}
+{% const _t = (node ?? dispatched)?.title; -%}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ hostname }}{{ _title ? ` - ${striptags(_(_title))}` : '' }} - LuCI</title>
-
-<!-- SEO and Description -->
+<title>{{ hostname }}{{ _t ? ` - ${striptags(_(_t))}` : '' }} - LuCI</title>
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
-
-<!-- Mobile and PWA -->
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="{{ hostname }} - LuCI">
-
-<!-- Theme and Colors -->
-<meta name="theme-color" content="#483d8b">
-
-<!-- Icons and Manifest -->
-<link rel="icon" type="image/x-icon" href="{{ media }}/favicon.ico">
-<link rel="icon" type="image/png" sizes="16x16" href="{{ media }}/icon/favicon-16x16.png">
-<link rel="icon" type="image/png" sizes="32x32" href="{{ media }}/icon/favicon-32x32.png">
-<link rel="icon" type="image/png" sizes="192x192" href="{{ media }}/icon/android-icon-192x192.png">
+<meta name="theme-color" content="#1e1e1e">
+<link rel="icon" type="image/svg+xml" href="{{ media }}/img/argon.svg">
 <link rel="apple-touch-icon" sizes="144x144" href="{{ media }}/icon/apple-icon-144x144.png">
 <link rel="manifest" href="{{ media }}/icon/manifest.json">

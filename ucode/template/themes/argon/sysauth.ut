@@ -1,69 +1,113 @@
-{#
-	Argon is a clean HTML5 theme for LuCI. It is based on luci-theme-bootstrap and MUI and Argon Template
-
-	luci-theme-argon
-	Copyright 2020 Jerryk <jerrykuku@gmail.com>
-
-	Have a bug? Please create an issue here on GitHub!
-	https://github.com/jerrykuku/luci-theme-argon/issues
-
-	luci-theme-bootstrap:
-	Copyright 2008 Steven Barth <steven@midlink.org>
-	Copyright 2008-2016 Jo-Philipp Wich <jow@openwrt.org>
-	Copyright 2012 David Menting <david@nut-bolt.nl>
-
-	MUI:
-	https://github.com/muicss/mui
-
-	Argon Theme
-	https://demos.creative-tim.com/argon-dashboard/index.html
-
-	Licensed to the public under the Apache License 2.0
--#}
-
 {%
-	import { get_hostname } from 'luci.argon';
-	const hostname = get_hostname();
+	const hostname = require('luci.argon').get_hostname();
+	http.prepare_content('text/html; charset=UTF-8');
 -%}
-{% include("themes/" + theme + "/out_header_login", { hostname: hostname }) %}
-<!-- Login Page Start -->
-<div class="login-page">
-	<!-- Image Background Start -->
-	<div class="main-bg" id="main-bg" style="background-image:url({{ media }}/img/bg1.webp)"></div>
-	<!-- Image Background End -->
-	<!-- Login Container Start -->
-	<div class="login-container">
-		<div class="login-form">
-			<!-- Logo Start -->
-			<a class="brand" href="/"><img src="{{ media }}/img/argon.svg" class="icon">
-				<span class="brand-text">{{ hostname }}</span>
-			</a>
-			<!-- Logo End -->
-			<!-- Login Form Start -->
-			<form class="form-login" method="post">
-
-				{%- if (fuser): %}
-				<div class="errorbox">{{ _('Invalid username and/or password! Please try again.') }}</div>
+<!DOCTYPE html>
+<html lang="{{ dispatcher.lang }}">
+<head>
+	{% include("themes/" + theme + "/head_meta", { hostname, node, media }) %}
+	<link rel="prefetch" href="{{ media }}/css/cascade.css">
+	<style>
+		:root{color-scheme:dark;--bg:#05060b;--text:#eceff9;--muted:rgba(206,214,238,.66)}
+		*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+		html,body{width:100%;height:100%;overflow-x:hidden;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+		.stage{position:relative;width:100%;min-height:100dvh;padding:1.25rem;display:flex;align-items:center;justify-content:center;overflow:clip;background:radial-gradient(ellipse 80% 70% at 52% 46%,#0d101f 0%,#06070d 68%,#040508 100%)}
+		.scene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+		.veil{animation:sway 16s ease-in-out infinite alternate}
+		.cor{animation:breathe 9s ease-in-out infinite alternate}
+		html[data-idle] .scene *{animation-play-state:paused}
+		@keyframes sway{from{transform:translate3d(-10px,-5px,0)}to{transform:translate3d(10px,7px,0)}}
+		@keyframes breathe{from{opacity:.76}to{opacity:1}}
+		.card{position:relative;z-index:10;width:min(20.5rem,100%);min-height:26.5rem;padding:2.75rem 1.95rem 2.45rem;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(164deg,rgba(255,255,255,.085) 0%,rgba(255,255,255,.025) 48%,rgba(5,6,14,.38) 100%);-webkit-backdrop-filter:blur(7px) saturate(125%);backdrop-filter:blur(7px) saturate(125%);border:1px solid rgba(255,255,255,.17);border-radius:2.4rem;box-shadow:0 34px 84px rgba(0,0,0,.68),inset 0 1px 0 rgba(255,255,255,.34),inset 0 -1px 0 rgba(214,180,140,.14)}
+		.card::before{content:"";position:absolute;top:-1px;left:24%;right:24%;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.62),transparent)}
+		.head{display:flex;flex-direction:column;align-items:center;text-align:center}
+		.gem{width:4.05rem;height:4.05rem;margin-bottom:1.15rem;display:flex;align-items:center;justify-content:center;border-radius:50%;background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.16),rgba(120,136,214,.04) 72%);border:1px solid rgba(255,255,255,.24);box-shadow:0 0 0 7px rgba(255,255,255,.03),0 14px 32px rgba(0,0,0,.48),inset 0 1px 1px rgba(255,255,255,.4)}
+		.mark{width:2.1rem;height:2.1rem;opacity:.92;filter:drop-shadow(0 4px 12px rgba(120,136,214,.35))}
+		.host{max-width:100%;font-size:1.64rem;font-weight:650;letter-spacing:.03em;color:#f3f5fc;text-shadow:0 2px 16px rgba(0,0,0,.65);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+		.err{margin-bottom:.95rem;padding:.65rem .95rem;font-size:.8rem;text-align:center;color:#fecdd3;background:rgba(190,24,60,.24);border:1px solid rgba(251,113,133,.34);border-radius:1.2rem}
+		.inp{position:relative;display:flex;align-items:center;margin-bottom:.95rem}
+		.fi{position:absolute;left:1.15rem;width:1.05rem;height:1.05rem;color:rgba(206,214,238,.6);pointer-events:none;transition:color .18s}
+		.inp input{width:100%;height:3rem;padding:.55rem 2.6rem .55rem 2.85rem;font:inherit;font-size:.92rem;color:#f3f5fc;background:rgba(7,9,18,.34);border:1px solid rgba(255,255,255,.16);border-radius:999px;outline:0;box-shadow:inset 0 1px 1px rgba(255,255,255,.05);transition:border-color .18s,background .18s,box-shadow .18s}
+		.inp input::placeholder{color:rgba(206,214,238,.46)}
+		.inp input:focus{background:rgba(12,15,28,.46);border-color:rgba(226,206,180,.58);box-shadow:0 0 0 3px rgba(148,163,218,.14)}
+		.inp:focus-within .fi{color:#f3f5fc}
+		.inp input:-webkit-autofill{transition:background-color 9999s ease;-webkit-text-fill-color:#f3f5fc}
+		.eye{position:absolute;right:.65rem;width:2.1rem;height:2.1rem;display:inline-flex;align-items:center;justify-content:center;background:0;border:0;color:var(--muted);border-radius:50%;cursor:pointer}
+		.eye:hover{color:#f3f5fc}
+		.btn{width:100%;height:3rem;margin-top:.45rem;display:inline-flex;align-items:center;justify-content:center;gap:.45rem;font:inherit;font-size:.93rem;font-weight:650;letter-spacing:.04em;color:#0b0d17;background:linear-gradient(180deg,#e4e8f5 0%,#bcc5df 100%);border:1px solid rgba(255,255,255,.7);border-radius:999px;cursor:pointer;box-shadow:0 12px 28px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.85);transition:transform .15s,box-shadow .15s,filter .15s,opacity .15s}
+		.btn svg{transition:transform .18s}
+		.btn:hover{filter:brightness(1.06);box-shadow:0 14px 32px rgba(0,0,0,.58)}
+		.btn:hover svg{transform:translateX(3px)}
+		.btn:active{transform:translateY(1px)}
+		.btn:disabled{opacity:.55;cursor:wait}
+		@media (max-width:520px){.card{width:min(19.75rem,100%);min-height:25.25rem;padding:2.45rem 1.65rem 2.2rem;border-radius:2.2rem}}
+		@media (prefers-reduced-motion:reduce){.scene *{animation:none!important}}
+	</style>
+</head>
+<body>
+	<main class="stage">
+		<svg class="scene" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true">
+			<defs>
+				<radialGradient id="amb1" cx="38%" cy="62%" r="44%"><stop offset="0%" stop-color="#28386e" stop-opacity=".36"/><stop offset="60%" stop-color="#141b36" stop-opacity=".14"/><stop offset="100%" stop-color="#05060b" stop-opacity="0"/></radialGradient>
+				<radialGradient id="amb2" cx="64%" cy="34%" r="36%"><stop offset="0%" stop-color="#6e4847" stop-opacity=".28"/><stop offset="55%" stop-color="#352748" stop-opacity=".14"/><stop offset="100%" stop-color="#05060b" stop-opacity="0"/></radialGradient>
+				<radialGradient id="halo" cx="702" cy="232" r="250" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#e8c79e" stop-opacity=".42"/><stop offset="36%" stop-color="#8b9fe4" stop-opacity=".2"/><stop offset="72%" stop-color="#2e3b6e" stop-opacity=".07"/><stop offset="100%" stop-color="#05060b" stop-opacity="0"/></radialGradient>
+				<linearGradient id="ec" x1="636" y1="188" x2="968" y2="462" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#efd2ad" stop-opacity=".78"/><stop offset="36%" stop-color="#90a4e8" stop-opacity=".36"/><stop offset="74%" stop-color="#3b4876" stop-opacity=".06"/><stop offset="100%" stop-color="#05060b" stop-opacity="0"/></linearGradient>
+				<linearGradient id="sf1" x1="420" y1="240" x2="880" y2="660" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#2a386b" stop-opacity=".34"/><stop offset="46%" stop-color="#4e3b5c" stop-opacity=".22"/><stop offset="100%" stop-color="#070912" stop-opacity=".04"/></linearGradient>
+				<linearGradient id="sf2" x1="280" y1="680" x2="1120" y2="340" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#080a13" stop-opacity="0"/><stop offset="48%" stop-color="#1f3552" stop-opacity=".3"/><stop offset="82%" stop-color="#5c4348" stop-opacity=".2"/><stop offset="100%" stop-color="#05060b" stop-opacity="0"/></linearGradient>
+				<linearGradient id="th1" x1="40" y1="680" x2="1380" y2="260" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#6478c8" stop-opacity="0"/><stop offset="26%" stop-color="#7c93dc" stop-opacity=".28"/><stop offset="54%" stop-color="#dfb98f" stop-opacity=".42"/><stop offset="80%" stop-color="#8196dc" stop-opacity=".24"/><stop offset="100%" stop-color="#6478c8" stop-opacity="0"/></linearGradient>
+				<linearGradient id="th2" x1="80" y1="380" x2="1360" y2="720" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#5c7cfa" stop-opacity="0"/><stop offset="35%" stop-color="#6384c8" stop-opacity=".22"/><stop offset="68%" stop-color="#c9a27e" stop-opacity=".24"/><stop offset="100%" stop-color="#4c6ef5" stop-opacity="0"/></linearGradient>
+			</defs>
+			<rect width="1440" height="900" fill="url(#amb1)"/>
+			<rect width="1440" height="900" fill="url(#amb2)"/>
+			<path stroke="#cbd5e1" stroke-linecap="round" stroke-width="1.5" opacity=".36" d="M148 112h0M312 84h0M496 138h0M662 74h0M1042 96h0M1228 144h0M214 264h0M1168 248h0M1318 88h0M392 198h0"/>
+			<circle cx="702" cy="232" r="250" fill="url(#halo)" class="cor"/>
+			<circle cx="827" cy="332" r="191" fill="#060810"/>
+			<circle cx="826" cy="331" r="191.5" stroke="url(#ec)" stroke-width="1.5" class="cor"/>
+			<g class="veil">
+				<path fill="url(#sf1)" d="M-80 770C390 710 810 130 1520 195v275C960 690 490 230-80 540Z"/>
+				<path fill="url(#sf2)" d="M-80 290C430 195 860 815 1520 545v200C990 440 530 695-80 445Z"/>
+				<path stroke="url(#th2)" stroke-width=".75" d="M-80 290C430 195 860 815 1520 545M-80 293C432 204 862 809 1520 548M-80 300C437 228 869 790 1520 558M-80 313C445 268 879 760 1520 574M-80 329C455 320 892 721 1520 595M-80 347C467 380 908 676 1520 619M-80 368C480 445 925 628 1520 645M-80 388C493 510 942 579 1520 671M-80 406C505 570 958 534 1520 695M-80 422C515 622 971 495 1520 716M-80 435C523 662 981 465 1520 732M-80 442C528 686 988 446 1520 742M-80 445C530 695 990 440 1520 745"/>
+				<path stroke="url(#th1)" stroke-width=".85" d="M-80 770C390 710 810 130 1520 195M-80 767C391 704 812 137 1520 198M-80 759C395 686 817 158 1520 209M-80 745C401 658 826 191 1520 225M-80 727C409 620 838 235 1520 247M-80 705C418 574 852 289 1520 273M-80 681C429 523 868 348 1520 302M-80 655C440 470 885 410 1520 332M-80 629C451 417 902 472 1520 363M-80 605C462 366 918 531 1520 392M-80 583C471 320 932 585 1520 418M-80 565C479 282 944 629 1520 440M-80 551C485 254 953 662 1520 456M-80 543C489 236 958 683 1520 467M-80 540C490 230 960 690 1520 470"/>
+				<path stroke="url(#th1)" stroke-width="1.35" opacity=".75" d="M-80 770C390 710 810 130 1520 195M-80 540C490 230 960 690 1520 470"/>
+			</g>
+		</svg>
+		<section class="card">
+			<div class="head">
+				<div class="gem">
+					<svg class="mark" viewBox="0 0 256 256" aria-hidden="true"><path fill="#f3f5fc" d="M128 32a96 96 0 0 0-45.3 180.6c7.7 4.2 17.4-.2 19.6-8.8l4.9-20c1.7-7-1.1-14.3-6.9-18.6a46.3 46.3 0 1 1 55.4 0c-5.8 4.3-8.6 11.6-6.9 18.7l5 20c2.1 8.5 11.7 13 19.5 8.7A96 96 0 0 0 128 32z"/><circle cx="128" cy="130" r="20.5" fill="#f3f5fc"/></svg>
+				</div>
+				<span class="host">{{ hostname }}</span>
+			</div>
+			<form method="post" id="lf">
+				{% if (fuser): %}
+				<div class="err" role="alert">{{ _('Invalid username and/or password! Please try again.') }}</div>
 				{% endif -%}
-
-				<div class="input-container">
-					<div class="input-group user-icon">
-						<input class="cbi-input-user" id="cbi-input-user" type="text" name="luci_username" value="{{ entityencode(duser, true) }}" autocomplete="username" autocapitalize="none" spellcheck="false" aria-label="{{ entityencode(_('Username'), true) }}" />
-						<label class="border" for="cbi-input-user"></label>
-					</div>
-					<div class="input-group pass-icon">
-						<input class="cbi-input-password" id="cbi-input-password" type="password" name="luci_password" autocomplete="current-password" aria-label="{{ entityencode(_('Password'), true) }}" />
-						<label class="border" for="cbi-input-password"></label>
-					</div>
+				<div class="inp">
+					<svg class="fi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 19.5c1.8-3.5 4.7-5.5 7.5-5.5s5.7 2 7.5 5.5"/></svg>
+					<input id="cbi-input-user" type="text" name="luci_username" value="{{ entityencode(duser, true) }}" placeholder="{{ entityencode(_('Username'), true) }}" aria-label="{{ entityencode(_('Username'), true) }}" autocomplete="username" autocapitalize="none" spellcheck="false">
 				</div>
-				<div>
-					<input type="submit" value="{{ _('Log in') }}" class="cbi-button cbi-button-apply" />
+				<div class="inp">
+					<svg class="fi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="11" width="15" height="9.5" rx="2.2"/><path d="M8 11V7.2a4 4 0 0 1 8 0V11"/></svg>
+					<input id="cbi-input-password" type="password" name="luci_password" placeholder="{{ entityencode(_('Password'), true) }}" aria-label="{{ entityencode(_('Password'), true) }}" autocomplete="current-password">
+					<button type="button" class="eye" id="pt" aria-label="Toggle password">
+						<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+					</button>
 				</div>
+				<button type="submit" class="btn">
+					<span>{{ _('Log in') }}</span>
+					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+				</button>
 			</form>
-			<!-- Login Form End -->
-			<script type="text/javascript">//<![CDATA[
-				var input = document.getElementsByName('luci_password')[0];
-				if (input)
-					input.focus();
-			//]]></script>
-{% include("themes/" + theme + "/footer_login") %}
+		</section>
+	</main>
+	<script>(()=>{
+		const D=document,H=D.documentElement,u=D.getElementById('cbi-input-user'),p=D.getElementById('cbi-input-password');
+		(u&&!u.value?u:p)?.focus();
+		D.getElementById('pt')?.addEventListener('click',()=>{if(p){p.type=p.type==='password'?'text':'password';p.focus();}});
+		D.getElementById('lf')?.addEventListener('submit',e=>{const b=e.target.querySelector('.btn');if(b)b.disabled=true;});
+		let t=0;const wake=()=>{clearTimeout(t);if(D.hidden)return H.setAttribute('data-idle','');H.removeAttribute('data-idle');t=setTimeout(()=>H.setAttribute('data-idle',''),30000);};
+		['pointerdown','keydown','focus','visibilitychange'].forEach(ev=>addEventListener(ev,wake,{passive:true}));
+		addEventListener('blur',()=>H.setAttribute('data-idle',''));wake();
+	})();</script>
+</body>
+</html>
