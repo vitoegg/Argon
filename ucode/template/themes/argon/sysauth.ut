@@ -67,16 +67,19 @@
 			{# LuCI rejects logins without a username; kept as a real field so password managers can pair it. #}
 			<input id="cbi-input-user" type="text" name="luci_username" value="{{ entityencode(duser, true) }}" autocomplete="username" readonly tabindex="-1" aria-hidden="true">
 			{# The blank placeholder drives :placeholder-shown, i.e. the empty/filled state. #}
-			<input id="cbi-input-password" type="password" name="luci_password" placeholder=" " aria-label="{{ entityencode(_('Password'), true) }}" autocomplete="current-password" autofocus>
-			<button type="button" class="eye" aria-label="{{ entityencode(_('Reveal/hide password'), true) }}"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button>
-			<button class="sun" aria-label="{{ entityencode(_('Log in'), true) }}"><svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+			<input id="cbi-input-password" type="password" name="luci_password" placeholder=" " aria-label="{{ entityencode(_('Password'), true) }}" autocomplete="current-password" enterkeyhint="go" autofocus>
+			<button type="button" class="eye" aria-label="{{ entityencode(_('Reveal/hide password'), true) }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button>
+			<button type="submit" class="sun" aria-label="{{ entityencode(_('Log in'), true) }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
 		</form>
 	</main>
 	<script>(()=>{
-		const $=s=>document.querySelector(s),p=$('#cbi-input-password'),c=$('canvas'),g=c.getContext('2d');
+		const $=s=>document.querySelector(s),p=$('#cbi-input-password'),b=$('.sun'),c=$('canvas'),g=c.getContext('2d');
 		sessionStorage.removeItem('dawn');
 		$('.eye').onclick=()=>{p.type=p.type=='password'?'text':'password';p.focus();};
-		$('form').onsubmit=()=>{p.type='password';sessionStorage.dawn=1;$('.sun').disabled=true;};
+		$('form').onsubmit=()=>{p.type='password';sessionStorage.dawn=1;b.disabled=true;};
+		addEventListener('pageshow',()=>{b.disabled=false;});
+		/* Password managers such as Elpass blur the field after filling; allow bare Enter once a password is present. */
+		addEventListener('keydown',e=>{if(e.key=='Enter'&&!e.isComposing&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.target===document.body&&p.matches(':is(:not(:placeholder-shown),:-webkit-autofill)'))b.click();});
 		/* Name arc, stars and city lights: laid out once per size in 1/16 rem units, no animation loop. */
 		const paint=()=>{
 			const u=parseFloat(getComputedStyle(document.documentElement).fontSize)/16,w=c.clientWidth,h=c.clientHeight,k=Math.min(devicePixelRatio,2,3840/w),W=w/u,H=h/u,Y=.62*H,R=Math.max(1.05*W,992),a=600*u,b=R*u;
