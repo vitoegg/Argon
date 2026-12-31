@@ -1,113 +1,100 @@
 {%
 	const hostname = require('luci.argon').get_hostname();
+	const badpass = index(dispatcher.lang ?? '', 'zh') == 0 ? '密码错误，请重试' : 'Wrong password, please try again';
 	http.prepare_content('text/html; charset=UTF-8');
 -%}
 <!DOCTYPE html>
 <html lang="{{ dispatcher.lang }}">
 <head>
-	{% include("themes/" + theme + "/head_meta", { hostname, node, media }) %}
+	{% include("themes/" + theme + "/head_meta", { hostname, node, media, theme_color: '#02030a' }) %}
+	<link rel="preload" href="{{ media }}/font/brand.woff2{# ?v=PKG_VERSION #}" as="font" type="font/woff2" crossorigin>
 	<link rel="prefetch" href="{{ media }}/css/cascade.css">
+	{# --y: horizon apex, --R: planet radius, --w: form width, --sx: sun centre, --lit: 1 once a password is present. #}
 	<style>
-		:root{color-scheme:dark;--bg:#05060b;--text:#eceff9;--muted:rgba(206,214,238,.66)}
-		*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
-		html,body{width:100%;height:100%;overflow-x:hidden;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
-		.stage{position:relative;width:100%;min-height:100dvh;padding:1.25rem;display:flex;align-items:center;justify-content:center;overflow:clip;background:radial-gradient(ellipse 80% 70% at 52% 46%,#0d101f 0%,#06070d 68%,#040508 100%)}
-		.scene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
-		.veil{animation:sway 16s ease-in-out infinite alternate}
-		.cor{animation:breathe 9s ease-in-out infinite alternate}
-		html[data-idle] .scene *{animation-play-state:paused}
-		@keyframes sway{from{transform:translate3d(-10px,-5px,0)}to{transform:translate3d(10px,7px,0)}}
-		@keyframes breathe{from{opacity:.76}to{opacity:1}}
-		.card{position:relative;z-index:10;width:min(20.5rem,100%);min-height:26.5rem;padding:2.75rem 1.95rem 2.45rem;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(164deg,rgba(255,255,255,.085) 0%,rgba(255,255,255,.025) 48%,rgba(5,6,14,.38) 100%);-webkit-backdrop-filter:blur(7px) saturate(125%);backdrop-filter:blur(7px) saturate(125%);border:1px solid rgba(255,255,255,.17);border-radius:2.4rem;box-shadow:0 34px 84px rgba(0,0,0,.68),inset 0 1px 0 rgba(255,255,255,.34),inset 0 -1px 0 rgba(214,180,140,.14)}
-		.card::before{content:"";position:absolute;top:-1px;left:24%;right:24%;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.62),transparent)}
-		.head{display:flex;flex-direction:column;align-items:center;text-align:center}
-		.gem{width:4.05rem;height:4.05rem;margin-bottom:1.15rem;display:flex;align-items:center;justify-content:center;border-radius:50%;background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.16),rgba(120,136,214,.04) 72%);border:1px solid rgba(255,255,255,.24);box-shadow:0 0 0 7px rgba(255,255,255,.03),0 14px 32px rgba(0,0,0,.48),inset 0 1px 1px rgba(255,255,255,.4)}
-		.mark{width:2.1rem;height:2.1rem;opacity:.92;filter:drop-shadow(0 4px 12px rgba(120,136,214,.35))}
-		.host{max-width:100%;font-size:1.64rem;font-weight:650;letter-spacing:.03em;color:#f3f5fc;text-shadow:0 2px 16px rgba(0,0,0,.65);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-		.err{margin-bottom:.95rem;padding:.65rem .95rem;font-size:.8rem;text-align:center;color:#fecdd3;background:rgba(190,24,60,.24);border:1px solid rgba(251,113,133,.34);border-radius:1.2rem}
-		.inp{position:relative;display:flex;align-items:center;margin-bottom:.95rem}
-		.fi{position:absolute;left:1.15rem;width:1.05rem;height:1.05rem;color:rgba(206,214,238,.6);pointer-events:none;transition:color .18s}
-		.inp input{width:100%;height:3rem;padding:.55rem 2.6rem .55rem 2.85rem;font:inherit;font-size:.92rem;color:#f3f5fc;background:rgba(7,9,18,.34);border:1px solid rgba(255,255,255,.16);border-radius:999px;outline:0;box-shadow:inset 0 1px 1px rgba(255,255,255,.05);transition:border-color .18s,background .18s,box-shadow .18s}
-		.inp input::placeholder{color:rgba(206,214,238,.46)}
-		.inp input:focus{background:rgba(12,15,28,.46);border-color:rgba(226,206,180,.58);box-shadow:0 0 0 3px rgba(148,163,218,.14)}
-		.inp:focus-within .fi{color:#f3f5fc}
-		.inp input:-webkit-autofill{transition:background-color 9999s ease;-webkit-text-fill-color:#f3f5fc}
-		.eye{position:absolute;right:.65rem;width:2.1rem;height:2.1rem;display:inline-flex;align-items:center;justify-content:center;background:0;border:0;color:var(--muted);border-radius:50%;cursor:pointer}
-		.eye:hover{color:#f3f5fc}
-		.btn{width:100%;height:3rem;margin-top:.45rem;display:inline-flex;align-items:center;justify-content:center;gap:.45rem;font:inherit;font-size:.93rem;font-weight:650;letter-spacing:.04em;color:#0b0d17;background:linear-gradient(180deg,#e4e8f5 0%,#bcc5df 100%);border:1px solid rgba(255,255,255,.7);border-radius:999px;cursor:pointer;box-shadow:0 12px 28px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.85);transition:transform .15s,box-shadow .15s,filter .15s,opacity .15s}
-		.btn svg{transition:transform .18s}
-		.btn:hover{filter:brightness(1.06);box-shadow:0 14px 32px rgba(0,0,0,.58)}
-		.btn:hover svg{transform:translateX(3px)}
-		.btn:active{transform:translateY(1px)}
-		.btn:disabled{opacity:.55;cursor:wait}
-		@media (max-width:520px){.card{width:min(19.75rem,100%);min-height:25.25rem;padding:2.45rem 1.65rem 2.2rem;border-radius:2.2rem}}
-		@media (prefers-reduced-motion:reduce){.scene *{animation:none!important}}
+		@view-transition{navigation:auto}
+		@font-face{font-family:Brand;src:url({{ media }}/font/brand.woff2{# ?v=PKG_VERSION #})}
+		:root{color-scheme:dark;font-size:max(100%,calc(50% + .55vw))}
+		*,::before{margin:0;padding:0;box-sizing:border-box}
+		body{overflow:hidden;background:#02030a;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+		main{--y:62%;--R:max(105vw,62rem);--w:min(22rem,80vw);--sx:calc(50% + var(--w)/2 - 1.6rem);--o:50% calc(var(--y) + var(--R));--lit:0;position:relative;height:100dvh;overflow:clip;background:linear-gradient(#02030a,#040818 45%,#071030 62%)}
+		main:has(#cbi-input-password:is(:not(:placeholder-shown),:-webkit-autofill)){--lit:1}
+		.air,.earth,canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+		.air,.cloud{-webkit-mask:var(--m);mask:var(--m)}
+		.cool{--m:radial-gradient(62rem 40rem at var(--sx) var(--y),#000 10%,#0007 55%,#0002);background:radial-gradient(circle at var(--o),#0000 calc(var(--R) - 1.5px),#dcecff var(--R),#7fb9ff calc(var(--R) + 3px),#3f7df0b8 calc(var(--R) + .8rem),#2747b86b calc(var(--R) + 2.6rem),#1b2a7433 calc(var(--R) + 7rem),#1b2a7400 calc(var(--R) + 17rem))}
+		.warm{--m:radial-gradient(25rem 16rem at var(--sx) var(--y),#000,#0008 40%,#0000);background:radial-gradient(circle at var(--o),#0000 calc(var(--R) - 2px),#fff8e6 var(--R),#ffd690 calc(var(--R) + 4px),#ff9a58d9 calc(var(--R) + 1.3rem),#ee5c7a80 calc(var(--R) + 3.4rem),#864cc442 calc(var(--R) + 7rem),#864cc400 calc(var(--R) + 14rem))}
+		.day{--m:radial-gradient(52rem 26rem at var(--sx) var(--y),#000,#0009 40%,#0000)}
+		.earth,canvas{z-index:2}
+		.earth{clip-path:circle(var(--R) at var(--o));background:radial-gradient(34rem 11rem at var(--sx) var(--y),#ff966057,#78427829 45%,#0000),radial-gradient(circle at var(--o),#02040a calc(var(--R) - 9rem),#060d24 calc(var(--R) - 2rem),#12265c var(--R))}
+		.cloud{--m:radial-gradient(48rem 14rem at var(--sx) 0,#000,#0000);position:absolute;top:var(--y);width:100%;height:14rem;opacity:.5}
+		.name{position:absolute;z-index:3;top:var(--y);left:50%;width:1px;height:1px;overflow:visible;pointer-events:none;font:500 1.1rem Brand,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:.34em;text-transform:uppercase;fill:#f3e6dc;opacity:.86}
+		.seal,.msg{position:absolute;z-index:3;inset:calc(var(--y) + 3.95rem) 0 auto;text-align:center;transition:opacity .4s}
+		.seal svg{width:1.45rem;height:1.45rem;fill:#f3e6dc;opacity:.72;view-transition-name:brand}
+		.msg{font-size:.88rem;line-height:1.45rem;color:#ffc0b4;opacity:calc(1 - var(--lit))}
+		.err .seal{opacity:var(--lit)}
+		form{position:absolute;left:calc(50% - var(--w)/2);top:calc(var(--y) - 2.55rem);width:var(--w);height:3.2rem;display:flex;align-items:center}
+		input,button{font:inherit;color:#fff;background:none;border:0;outline:0}
+		#cbi-input-user{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+		#cbi-input-password{position:relative;z-index:3;flex:1;min-width:0;height:100%;font-size:1.12rem;letter-spacing:.05em;text-shadow:0 0 5px #461228bf,0 1px 2px #320e1e99}
+		input:-webkit-autofill{transition:background-color 9999s;-webkit-text-fill-color:#fff}
+		button{position:relative;flex:none;display:grid;place-items:center;border-radius:50%;cursor:pointer}
+		button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+		button svg{position:relative;width:1.06rem;height:1.06rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+		.eye{z-index:3;width:2.2rem;height:2.2rem;margin-right:.6rem;filter:drop-shadow(0 0 3px #461228bf)}
+		:placeholder-shown~.eye{visibility:hidden}
+		.sun{z-index:1;width:3.2rem;height:3.2rem;color:#6b3413;background:radial-gradient(#fff3d8,#ffd898 46%,#ffae62);box-shadow:0 0 18px 2px #ffc478bf,0 0 60px 12px #ff965059}
+		.err .sun{background:radial-gradient(#ffd9c4,#ff8a6a 60%,#ec4a4a);box-shadow:0 0 20px 3px #ff6e5acc,0 0 80px 20px #e6324666}
+		.sun::before{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(#fffaf0,#fff3d6 60%,#ffeec8);box-shadow:0 0 16px 5px #fff0cf,0 0 54px 16px #ffd68ccc,0 0 150px 50px #ffa05a59}
+		.sun svg{width:1.19rem;height:1.19rem;stroke-width:2.1;transition:transform .2s}
+		.sun:hover svg{transform:translateX(2px)}
+		.sun:disabled svg{animation:wait .7s infinite alternate}
+		.day,.sun::before{opacity:var(--lit);transition:opacity 1.2s}
+		/* Optical centring: only WebKit ignores trailing letter-spacing and draws centred password dots. */
+		@supports not (font:-apple-system-body){.name text{transform:translateX(.17em)}#cbi-input-password[type=password]:not(:placeholder-shown){padding-bottom:3px}}
+		@keyframes wait{to{opacity:.2}}
 	</style>
 </head>
 <body>
-	<main class="stage">
-		<svg class="scene" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true">
-			<defs>
-				<radialGradient id="amb1" cx="38%" cy="62%" r="44%"><stop offset="0%" stop-color="#28386e" stop-opacity=".36"/><stop offset="60%" stop-color="#141b36" stop-opacity=".14"/><stop offset="100%" stop-color="#05060b" stop-opacity="0"/></radialGradient>
-				<radialGradient id="amb2" cx="64%" cy="34%" r="36%"><stop offset="0%" stop-color="#6e4847" stop-opacity=".28"/><stop offset="55%" stop-color="#352748" stop-opacity=".14"/><stop offset="100%" stop-color="#05060b" stop-opacity="0"/></radialGradient>
-				<radialGradient id="halo" cx="702" cy="232" r="250" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#e8c79e" stop-opacity=".42"/><stop offset="36%" stop-color="#8b9fe4" stop-opacity=".2"/><stop offset="72%" stop-color="#2e3b6e" stop-opacity=".07"/><stop offset="100%" stop-color="#05060b" stop-opacity="0"/></radialGradient>
-				<linearGradient id="ec" x1="636" y1="188" x2="968" y2="462" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#efd2ad" stop-opacity=".78"/><stop offset="36%" stop-color="#90a4e8" stop-opacity=".36"/><stop offset="74%" stop-color="#3b4876" stop-opacity=".06"/><stop offset="100%" stop-color="#05060b" stop-opacity="0"/></linearGradient>
-				<linearGradient id="sf1" x1="420" y1="240" x2="880" y2="660" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#2a386b" stop-opacity=".34"/><stop offset="46%" stop-color="#4e3b5c" stop-opacity=".22"/><stop offset="100%" stop-color="#070912" stop-opacity=".04"/></linearGradient>
-				<linearGradient id="sf2" x1="280" y1="680" x2="1120" y2="340" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#080a13" stop-opacity="0"/><stop offset="48%" stop-color="#1f3552" stop-opacity=".3"/><stop offset="82%" stop-color="#5c4348" stop-opacity=".2"/><stop offset="100%" stop-color="#05060b" stop-opacity="0"/></linearGradient>
-				<linearGradient id="th1" x1="40" y1="680" x2="1380" y2="260" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#6478c8" stop-opacity="0"/><stop offset="26%" stop-color="#7c93dc" stop-opacity=".28"/><stop offset="54%" stop-color="#dfb98f" stop-opacity=".42"/><stop offset="80%" stop-color="#8196dc" stop-opacity=".24"/><stop offset="100%" stop-color="#6478c8" stop-opacity="0"/></linearGradient>
-				<linearGradient id="th2" x1="80" y1="380" x2="1360" y2="720" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#5c7cfa" stop-opacity="0"/><stop offset="35%" stop-color="#6384c8" stop-opacity=".22"/><stop offset="68%" stop-color="#c9a27e" stop-opacity=".24"/><stop offset="100%" stop-color="#4c6ef5" stop-opacity="0"/></linearGradient>
-			</defs>
-			<rect width="1440" height="900" fill="url(#amb1)"/>
-			<rect width="1440" height="900" fill="url(#amb2)"/>
-			<path stroke="#cbd5e1" stroke-linecap="round" stroke-width="1.5" opacity=".36" d="M148 112h0M312 84h0M496 138h0M662 74h0M1042 96h0M1228 144h0M214 264h0M1168 248h0M1318 88h0M392 198h0"/>
-			<circle cx="702" cy="232" r="250" fill="url(#halo)" class="cor"/>
-			<circle cx="827" cy="332" r="191" fill="#060810"/>
-			<circle cx="826" cy="331" r="191.5" stroke="url(#ec)" stroke-width="1.5" class="cor"/>
-			<g class="veil">
-				<path fill="url(#sf1)" d="M-80 770C390 710 810 130 1520 195v275C960 690 490 230-80 540Z"/>
-				<path fill="url(#sf2)" d="M-80 290C430 195 860 815 1520 545v200C990 440 530 695-80 445Z"/>
-				<path stroke="url(#th2)" stroke-width=".75" d="M-80 290C430 195 860 815 1520 545M-80 293C432 204 862 809 1520 548M-80 300C437 228 869 790 1520 558M-80 313C445 268 879 760 1520 574M-80 329C455 320 892 721 1520 595M-80 347C467 380 908 676 1520 619M-80 368C480 445 925 628 1520 645M-80 388C493 510 942 579 1520 671M-80 406C505 570 958 534 1520 695M-80 422C515 622 971 495 1520 716M-80 435C523 662 981 465 1520 732M-80 442C528 686 988 446 1520 742M-80 445C530 695 990 440 1520 745"/>
-				<path stroke="url(#th1)" stroke-width=".85" d="M-80 770C390 710 810 130 1520 195M-80 767C391 704 812 137 1520 198M-80 759C395 686 817 158 1520 209M-80 745C401 658 826 191 1520 225M-80 727C409 620 838 235 1520 247M-80 705C418 574 852 289 1520 273M-80 681C429 523 868 348 1520 302M-80 655C440 470 885 410 1520 332M-80 629C451 417 902 472 1520 363M-80 605C462 366 918 531 1520 392M-80 583C471 320 932 585 1520 418M-80 565C479 282 944 629 1520 440M-80 551C485 254 953 662 1520 456M-80 543C489 236 958 683 1520 467M-80 540C490 230 960 690 1520 470"/>
-				<path stroke="url(#th1)" stroke-width="1.35" opacity=".75" d="M-80 770C390 710 810 130 1520 195M-80 540C490 230 960 690 1520 470"/>
-			</g>
-		</svg>
-		<section class="card">
-			<div class="head">
-				<div class="gem">
-					<svg class="mark" viewBox="0 0 256 256" aria-hidden="true"><path fill="#f3f5fc" d="M128 32a96 96 0 0 0-45.3 180.6c7.7 4.2 17.4-.2 19.6-8.8l4.9-20c1.7-7-1.1-14.3-6.9-18.6a46.3 46.3 0 1 1 55.4 0c-5.8 4.3-8.6 11.6-6.9 18.7l5 20c2.1 8.5 11.7 13 19.5 8.7A96 96 0 0 0 128 32z"/><circle cx="128" cy="130" r="20.5" fill="#f3f5fc"/></svg>
-				</div>
-				<span class="host">{{ hostname }}</span>
-			</div>
-			<form method="post" id="lf">
-				{% if (fuser): %}
-				<div class="err" role="alert">{{ _('Invalid username and/or password! Please try again.') }}</div>
-				{% endif -%}
-				<div class="inp">
-					<svg class="fi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 19.5c1.8-3.5 4.7-5.5 7.5-5.5s5.7 2 7.5 5.5"/></svg>
-					<input id="cbi-input-user" type="text" name="luci_username" value="{{ entityencode(duser, true) }}" placeholder="{{ entityencode(_('Username'), true) }}" aria-label="{{ entityencode(_('Username'), true) }}" autocomplete="username" autocapitalize="none" spellcheck="false">
-				</div>
-				<div class="inp">
-					<svg class="fi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="11" width="15" height="9.5" rx="2.2"/><path d="M8 11V7.2a4 4 0 0 1 8 0V11"/></svg>
-					<input id="cbi-input-password" type="password" name="luci_password" placeholder="{{ entityencode(_('Password'), true) }}" aria-label="{{ entityencode(_('Password'), true) }}" autocomplete="current-password">
-					<button type="button" class="eye" id="pt" aria-label="Toggle password">
-						<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
-					</button>
-				</div>
-				<button type="submit" class="btn">
-					<span>{{ _('Log in') }}</span>
-					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
-				</button>
-			</form>
-		</section>
+	<main{{ fuser ? ' class="err"' : '' }}>
+		<i class="air cool"></i><i class="air warm"></i><i class="air warm day"></i>
+		<div class="earth"><svg class="cloud" aria-hidden="true"><filter id="c" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".0045 .045" numOctaves="4" seed="8"/><feColorMatrix values="0 0 0 0 .78 0 0 0 0 .66 0 0 0 0 .78 0 2.6 0 0 -1.22"/></filter><rect width="100%" height="100%" filter="url(#c)"/></svg></div>
+		<canvas></canvas>
+		<svg class="name"><path id="limb" fill="none"/><text text-anchor="middle"><textPath href="#limb" startOffset="50%"><tspan dy="2.8rem">{{ hostname }}</tspan></textPath></text></svg>
+		<div class="seal"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M128 32a96 96 0 0 0-45.3 180.6c7.7 4.2 17.4-.2 19.6-8.8l4.9-20c1.7-7-1.1-14.3-6.9-18.6a46.3 46.3 0 1 1 55.4 0c-5.8 4.3-8.6 11.6-6.9 18.7l5 20c2.1 8.5 11.7 13 19.5 8.7A96 96 0 0 0 128 32z"/><circle cx="128" cy="130" r="20.5"/></svg></div>
+		{% if (fuser): %}
+		<p class="msg" role="alert">{{ badpass }}</p>
+		{% endif -%}
+		<form method="post">
+			{# LuCI rejects logins without a username; kept as a real field so password managers can pair it. #}
+			<input id="cbi-input-user" type="text" name="luci_username" value="{{ entityencode(duser, true) }}" autocomplete="username" readonly tabindex="-1" aria-hidden="true">
+			{# The blank placeholder drives :placeholder-shown, i.e. the empty/filled state. #}
+			<input id="cbi-input-password" type="password" name="luci_password" placeholder=" " aria-label="{{ entityencode(_('Password'), true) }}" autocomplete="current-password" autofocus>
+			<button type="button" class="eye" aria-label="{{ entityencode(_('Reveal/hide password'), true) }}"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button>
+			<button class="sun" aria-label="{{ entityencode(_('Log in'), true) }}"><svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+		</form>
 	</main>
 	<script>(()=>{
-		const D=document,H=D.documentElement,u=D.getElementById('cbi-input-user'),p=D.getElementById('cbi-input-password');
-		(u&&!u.value?u:p)?.focus();
-		D.getElementById('pt')?.addEventListener('click',()=>{if(p){p.type=p.type==='password'?'text':'password';p.focus();}});
-		D.getElementById('lf')?.addEventListener('submit',e=>{const b=e.target.querySelector('.btn');if(b)b.disabled=true;});
-		let t=0;const wake=()=>{clearTimeout(t);if(D.hidden)return H.setAttribute('data-idle','');H.removeAttribute('data-idle');t=setTimeout(()=>H.setAttribute('data-idle',''),30000);};
-		['pointerdown','keydown','focus','visibilitychange'].forEach(ev=>addEventListener(ev,wake,{passive:true}));
-		addEventListener('blur',()=>H.setAttribute('data-idle',''));wake();
+		const $=s=>document.querySelector(s),p=$('#cbi-input-password'),c=$('canvas'),g=c.getContext('2d');
+		sessionStorage.removeItem('dawn');
+		$('.eye').onclick=()=>{p.type=p.type=='password'?'text':'password';p.focus();};
+		$('form').onsubmit=()=>{p.type='password';sessionStorage.dawn=1;$('.sun').disabled=true;};
+		/* Name arc, stars and city lights: laid out once per size in 1/16 rem units, no animation loop. */
+		const paint=()=>{
+			const u=parseFloat(getComputedStyle(document.documentElement).fontSize)/16,w=c.clientWidth,h=c.clientHeight,k=Math.min(devicePixelRatio,2,3840/w),W=w/u,H=h/u,Y=.62*H,R=Math.max(1.05*W,992),a=600*u,b=R*u;
+			let s;const r=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,s|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;},dot=(x,y,q,a)=>{g.globalAlpha=a;g.beginPath();g.arc(x,y,q,0,7);g.fill();};
+			$('#limb').setAttribute('d',`M${-a} ${b-Math.sqrt(b*b-a*a)}A${b} ${b} 0 0 1 ${a} ${b-Math.sqrt(b*b-a*a)}`);
+			c.width=w*k;c.height=h*k;g.scale(k*u,k*u);
+			g.fillStyle='#dfe8ff';s=5;
+			for(let i=W*H/5000;i>0;i--){const t=r()**1.5;dot(r()*W,t*Y,.4+.8*r()**5,(.2+.7*r())*(1-t));}
+			g.fillStyle='#ffc987';s=21;
+			for(let i=0;i<16;i++){
+				const x=r()*W,d=r(),z=.35+.8*d,near=Math.abs(x-W/2)<170&&d<.45;
+				for(let n=45;n--;){
+					const t=r()*6.283,q=2.6*r()**1.8,v=x+Math.cos(t)*q*34*z,e=r(),f=r();
+					if(!near)dot(v,Y+(v-W/2)**2/2/R+60+190*d+Math.sin(t)*q*6.5*z,(.45+.5*e**3)*(.6+.5*d),Math.max(.12,.6+.4*f-.3*q));
+				}
+			}
+		};
+		paint();addEventListener('resize',paint);
 	})();</script>
 </body>
 </html>

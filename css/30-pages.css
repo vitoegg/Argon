@@ -93,6 +93,7 @@
 	.cbi-progressbar::after { font-size: .6rem; }
 	.main-left { position: fixed; top: 0; left: 0; bottom: 0; z-index: 100; width: 0; }
 	.main-left.active { width: 13rem; }
+	.main-left .sidenav-header .brand-icon { view-transition-name: none; }
 	.main-right { width: 100%; }
 	.main-right.active { overflow-y: hidden; }
 	.darkMask.active { display: block; }

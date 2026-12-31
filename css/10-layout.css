@@ -43,6 +43,7 @@
 	flex-shrink: 0;
 	border-radius: .4rem;
 	box-shadow: 0 2px 8px rgba(0,0,0,.35);
+	view-transition-name: brand;
 }
 .main-left .sidenav-header .brand span {
 	overflow: hidden;
@@ -479,4 +480,14 @@ body:not([data-page="admin-dashboard"]) tr>td, body:not([data-page="admin-dashbo
 .control-group>* { vertical-align: middle; }
 table table, .table .table, .cbi-value-field table, .cbi-value-field .table, td>table>tbody>tr>td, .td>.table>.tbody>.tr>.td, .cbi-value-field>table>tbody>tr>td, .cbi-value-field>.table>.tbody>.tr>.td {
 	border: 0;
+}
+/* Login to home: fly into the sunrise. Dormant unless header.ut opts in. */
+::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: .7s; }
+::view-transition-old(root) {
+	animation-name: dawn-dive;
+	transform-origin: calc(50% + min(22rem,80vw) / 2 - 1.6rem) calc(62% - .95rem);
+}
+@keyframes dawn-dive { to { opacity: 0; transform: scale(1.6); } }
+@media (prefers-reduced-motion: reduce) {
+	::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; }
 }

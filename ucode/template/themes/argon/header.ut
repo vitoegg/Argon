@@ -13,6 +13,8 @@
 <head>
 	{% include("themes/" + theme + "/head_meta", { hostname, node: node ?? dispatched, media }) %}
 	<link rel="stylesheet" href="{{ media }}/css/cascade.css">
+	{# Arriving from the login page only: opt in to the sunrise view transition. #}
+	<script>if(sessionStorage.dawn){sessionStorage.removeItem('dawn');document.head.insertAdjacentHTML('beforeend','<style>@view-transition{navigation:auto}</style>')}</script>
 	{% if (node?.css): %}
 	<link rel="stylesheet" href="{{ resource }}/{{ node.css }}">
 	{% endif -%}
@@ -27,7 +29,7 @@
 <body class="lang_{{ dispatcher.lang }}{{ ctx.authsession ? ' logged-in' : '' }}" data-page="{{ entityencode(data_page, true) }}">
 	<div class="main">
 		<div class="main-left" id="mainmenu">
-			<div class="sidenav-header"><a class="brand" href="#"><img class="brand-icon" src="{{ media }}/img/argon.svg" alt=""><span>{{ hostname }}</span></a></div>
+			<div class="sidenav-header"><a class="brand" href="#"><img class="brand-icon" src="{{ media }}/img/argon.svg{# ?v=PKG_VERSION #}" alt=""><span>{{ hostname }}</span></a></div>
 			{{ nav.mainmenu }}
 		</div>
 		<div class="main-right">

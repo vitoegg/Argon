@@ -4,7 +4,7 @@
 <title>{{ hostname }}{{ _t ? ` - ${striptags(_(_t))}` : '' }} - LuCI</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#1e1e1e">
-<link rel="icon" type="image/svg+xml" href="{{ media }}/img/argon.svg">
-<link rel="apple-touch-icon" sizes="144x144" href="{{ media }}/icon/apple-icon-144x144.png">
-<link rel="manifest" href="{{ media }}/icon/manifest.json">
+<meta name="theme-color" content="{{ theme_color ?? '#1e1e1e' }}">
+<link rel="icon" type="image/svg+xml" href="{{ media }}/img/argon.svg{# ?v=PKG_VERSION #}">
+<link rel="apple-touch-icon" sizes="144x144" href="{{ media }}/icon/apple-icon-144x144.png{# ?v=PKG_VERSION #}">
+<link rel="manifest" href="{{ media }}/icon/manifest.json{# ?v=PKG_VERSION #}">
